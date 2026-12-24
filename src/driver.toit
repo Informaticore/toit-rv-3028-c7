@@ -23,7 +23,15 @@ class RV-3028-C7:
     return "$hid.$vid"
 
   now -> Time:
-    return Time.local --year=year --month=month --day=date --h=hours --m=minutes --s=seconds
+    // Read all values at once. Otherwise the time could change in between.
+    values := registers_.read-bytes reg.SECONDS 7
+    return Time.local
+        --year=2000 + (_bcd-to-dec values[reg.YEAR])
+        --month=_bcd-to-dec values[reg.MONTH]
+        --day=_bcd-to-dec values[reg.DATE]
+        --h=_bcd-to-dec values[reg.HOURS]
+        --m=_bcd-to-dec values[reg.MINUTES]
+        --s=_bcd-to-dec values[reg.SECONDS]
 
   set time/Time:
     print "Set time to: $time.local.to-iso8601-string "
@@ -151,29 +159,19 @@ class RV-3028-C7:
     enable-alarm-interrupt false
     clear-alarm-interrupt
 
-    if alarm.minutes >= 0:
-      minutes := _dec-to-bcd alarm.minutes
-      if alarm.is-minutes-alarm-enabled:
-        minutes &= 0x7F // if minutes alarm is enabled, set the MSB to 1
-      else:
-        minutes |= 0x80 // if minutes alarm is disabled, set the MSB to 0
-      _write reg.MINUTES-ALARM minutes
-    if alarm.hours >= 0:
-      hours := _dec-to-bcd alarm.hours
-      if alarm.is-hours-alarm-enabled:
-        hours &= 0x7F // if hours alarm is enabled, set the MSB to 1
-      else:
-        hours |= 0x80 // if hours alarm is disabled, set the MSB to 0
-      _write reg.HOURS-ALARM hours
-    if alarm.weekday_date >= 0:
-      weekday-date := _dec-to-bcd alarm.weekday-date
-      if alarm.is-weekday-date-alarm-enabled:
-        weekday-date &= 0x7F // if weekday-date alarm is enabled, set the MSB to 1
-      else:
-        weekday-date |= 0x80 // if weekday-date alarm is disabled, set the MSB to 0
-      _write-bcd reg.WEEKDAY-DATE-ALARM weekday-date
+    _write reg.MINUTES-ALARM (alarm-value_ alarm.minutes alarm.is-minutes-alarm-enabled)
+    _write reg.HOURS-ALARM (alarm-value_ alarm.hours alarm.is-hours-alarm-enabled)
+    _write reg.WEEKDAY-DATE-ALARM (alarm-value_ alarm.weekday-date alarm.is-weekday-date-alarm-enabled)
 
     enable-alarm-interrupt true
+
+  /**
+  The value for an alarm register.
+  The chip ignores fields where the most significant bit is set.
+  */
+  alarm-value_ value/int enabled/bool -> int:
+    if value < 0: return 0x80
+    return (_dec-to-bcd value) | (enabled ? 0 : 0x80)
 
   enable-periodic-countdown-timer enable/bool:
     control_ := control
@@ -233,13 +231,13 @@ class RV-3028-C7:
     for i := 0; i <= 3; i++:
       frequency = i
       time-value = count-down-timer-seconds * frequency-value[i]
-      if time-value <= 4096.0:
+      if time-value.round <= 4095:  // The register has 12 bits.
         break
 
-    if time-value > 4096.0:
+    if time-value.round > 4095:
       throw "Count down timer value $time-value exceeds maximum value"
     
-    time-value-int := time-value.to-int
+    time-value-int := time-value.round
     // print "Time-Value: $time-value-int ($(%b time-value-int))"
     // print "Time-Value (seconds): $(time-value-int / frequency-value[frequency])s"
     // print "Frequency: $frequency-value[frequency]"

@@ -138,8 +138,15 @@ class Control:
       return HOUR_MODE_12
     return HOUR_MODE_24
 
+  /**
+  Sets the hour mode.
+
+  The time and alarm functions of the driver only support $HOUR_MODE_24. In the
+    12-hour mode the chip uses bit 5 of the hours for "PM", which they don't
+    handle: 3 PM is read as 23.
+  */
   hour-mode mode/int:
-    if mode != HOUR_MODE_24 or mode != HOUR_MODE_12: throw "Hour mode must be either Control.HOUR_MODE_24 or Control.HOUR_MODE_12"
+    if mode != HOUR_MODE_24 and mode != HOUR_MODE_12: throw "Hour mode must be either Control.HOUR_MODE_24 or Control.HOUR_MODE_12"
     control2 = utils.set-bit control2 HOUR_MODE (mode == 1)
   
   reset:

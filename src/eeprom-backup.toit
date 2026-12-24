@@ -44,8 +44,8 @@ class EEPROMBackup:
     return eeprom-backup & 0x03
   
   trickle-charge-series-resistor value:
-    if value < 0 and value > 3: throw "Trickle charge series resistor must be one of EEPROMOffset.TCR-3k, EEPROMOffset.TCR-5k, EEPROMOffset.TCR-9k, or EEPROMOffset.TCR-15k"
-    eeprom-backup = (eeprom-backup & 0xFC) | (value << 2)
+    if value < 0 or value > 3: throw "Trickle charge series resistor must be one of EEPROMOffset.TCR-3k, EEPROMOffset.TCR-5k, EEPROMOffset.TCR-9k, or EEPROMOffset.TCR-15k"
+    eeprom-backup = (eeprom-backup & 0xFC) | value
   
   backup-switchover-mode -> int:
     return (eeprom-backup >> 2) & 0x03
