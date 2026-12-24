@@ -139,7 +139,7 @@ class Control:
     return HOUR_MODE_24
 
   hour-mode mode/int:
-    if mode != HOUR_MODE_24 or mode != HOUR_MODE_12: throw "Hour mode must be either Control.HOUR_MODE_24 or Control.HOUR_MODE_12"
+    if mode != HOUR_MODE_24 and mode != HOUR_MODE_12: throw "Hour mode must be either Control.HOUR_MODE_24 or Control.HOUR_MODE_12"
     control2 = utils.set-bit control2 HOUR_MODE (mode == 1)
   
   reset:

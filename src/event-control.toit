@@ -47,11 +47,11 @@ class EventControl:
     return utils.is-bit-set event-control TSOW
 
   event-filtering-time-interval sampling/int:
-    assert: sampling == 0 and sampling <= 3
-    event-control = (event-control & 0xCF) | sampling
+    assert: sampling >= 0 and sampling <= 3
+    event-control = (event-control & 0xCF) | (sampling << 4)
 
   event-filtering-time-interval -> int:
-    return event-control & 0x03
+    return (event-control >> 4) & 0x03
   
   event-edge -> int:
     if utils.is-bit-set event-control EHL:
